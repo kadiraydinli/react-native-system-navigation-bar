@@ -118,7 +118,10 @@
     "shell-quote@npm:^1.8.4": "^1.11.0",
     "undici@npm:^8.4.1": "^8.12.2",
     "zod@npm:^3.25.0 || ^4.0.0": "^4.6.6",
-    "ip-address@npm:^10.1.1": "^10.7.4"
+    "ip-address@npm:^10.1.1": "^10.7.4",
+    "joi@npm:^17.2.1": "^17.13.9",
+    "launch-editor@npm:^2.9.1": "^2.14.2",
+    "compression@npm:^1.7.1": "^1.8.2"
   },
   "workspaces": [
     "example"

@@ -388,7 +388,7 @@ The transient taskbar row is observed behavior of the launcher rather than a doc
 
 ### Desktop windowing header
 
-In [desktop windowing](https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing), every app window has a system header, even in immersive mode. On Android 15+ you can draw your own header in that space, the way Chrome puts its tabs there:
+In [desktop windowing](https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing), every app window has a system header, even in immersive mode. On Android 15+ you can draw your own header in that space, the way Chrome puts its tabs there. Inset and rect values are relative to the app window, so this recipe assumes the app draws edge-to-edge (the default when targeting Android 15+, or after [`setEdgeToEdge(true)`](#setedgetoedgeenabled)); otherwise offset them by your root view's position.
 
 1. Make the header background transparent: `setCaptionBarAppearance({ transparentBackground: true, style: 'dark' })`. Pick the `style` that keeps the system buttons legible on your header color.
 2. Reserve `captionBar.top` at the top of your layout and draw your header background and title in it. Check `visible.captionBar` (or a non-zero `captionBar.top`) so the header disappears when the app leaves desktop windowing.

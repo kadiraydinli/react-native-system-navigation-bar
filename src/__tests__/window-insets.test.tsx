@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { DeviceEventEmitter } from 'react-native';
 import SystemNavigationBar from '../index';
 import NativeSystemNavigationBar, {
   type NativeWindowInsets,
 } from '../NativeSystemNavigationBar';
-import { EMPTY_WINDOW_INSETS, normalizeWindowInsets } from '../windowInsets';
+import {
+  EMPTY_WINDOW_INSETS,
+  WINDOW_INSETS_EVENT,
+  normalizeWindowInsets,
+  type WindowInsetsInfo,
+} from '../windowInsets';
 
 jest.mock('../NativeSystemNavigationBar', () => ({
   __esModule: true,
@@ -97,5 +103,108 @@ describe('getWindowInsets', () => {
     const b = normalizeWindowInsets(null);
     expect(a.statusBars).not.toBe(b.statusBars);
     expect(a.displayCutoutRects).not.toBe(b.displayCutoutRects);
+  });
+});
+
+describe('addWindowInsetsListener', () => {
+  it('starts native updates once for the first subscriber', () => {
+    const first = SystemNavigationBar.addWindowInsetsListener(() => {});
+    const second = SystemNavigationBar.addWindowInsetsListener(() => {});
+
+    expect(mockNative.startWindowInsetsUpdates).toHaveBeenCalledTimes(1);
+    expect(mockNative.stopWindowInsetsUpdates).not.toHaveBeenCalled();
+
+    first.remove();
+    second.remove();
+  });
+
+  it('stops native updates once, when the last subscriber is removed', () => {
+    const first = SystemNavigationBar.addWindowInsetsListener(() => {});
+    const second = SystemNavigationBar.addWindowInsetsListener(() => {});
+
+    first.remove();
+    first.remove();
+    expect(mockNative.stopWindowInsetsUpdates).not.toHaveBeenCalled();
+
+    second.remove();
+    second.remove();
+    expect(mockNative.stopWindowInsetsUpdates).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts native updates after every subscriber left', () => {
+    SystemNavigationBar.addWindowInsetsListener(() => {}).remove();
+    SystemNavigationBar.addWindowInsetsListener(() => {}).remove();
+
+    expect(mockNative.startWindowInsetsUpdates).toHaveBeenCalledTimes(2);
+    expect(mockNative.stopWindowInsetsUpdates).toHaveBeenCalledTimes(2);
+  });
+
+  it('delivers the normalized payload', () => {
+    const listener = jest.fn<(insets: WindowInsetsInfo) => void>();
+    const subscription = SystemNavigationBar.addWindowInsetsListener(listener);
+
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      normalizeWindowInsets(NATIVE_PAYLOAD)
+    );
+    subscription.remove();
+  });
+
+  it('stops delivering after remove()', () => {
+    const listener = jest.fn();
+    SystemNavigationBar.addWindowInsetsListener(listener).remove();
+
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('keeps notifying other listeners when one throws', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const failing = SystemNavigationBar.addWindowInsetsListener(() => {
+      throw new Error('boom');
+    });
+    const listener = jest.fn();
+    const healthy = SystemNavigationBar.addWindowInsetsListener(listener);
+
+    expect(() =>
+      DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD)
+    ).not.toThrow();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalled();
+
+    failing.remove();
+    healthy.remove();
+    error.mockRestore();
+  });
+
+  it('skips a listener removed by an earlier one during dispatch', () => {
+    const later = jest.fn();
+    let laterSubscription: { remove: () => void } | undefined;
+    const earlier = SystemNavigationBar.addWindowInsetsListener(() => {
+      laterSubscription?.remove();
+    });
+    laterSubscription = SystemNavigationBar.addWindowInsetsListener(later);
+
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+
+    expect(later).not.toHaveBeenCalled();
+    earlier.remove();
+  });
+
+  it('treats the same function added twice as two subscriptions', () => {
+    const listener = jest.fn();
+    const first = SystemNavigationBar.addWindowInsetsListener(listener);
+    const second = SystemNavigationBar.addWindowInsetsListener(listener);
+
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+    expect(listener).toHaveBeenCalledTimes(2);
+
+    first.remove();
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+    expect(listener).toHaveBeenCalledTimes(3);
+    second.remove();
   });
 });

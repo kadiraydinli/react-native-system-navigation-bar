@@ -60,4 +60,12 @@ describe('without a native module', () => {
     expect(insets).toEqual(EMPTY_WINDOW_INSETS);
     expect(insets).not.toBe(EMPTY_WINDOW_INSETS);
   });
+
+  it('subscribes to window insets without throwing', () => {
+    const subscription = SystemNavigationBar.addWindowInsetsListener(() => {});
+    expect(() => {
+      subscription.remove();
+      subscription.remove();
+    }).not.toThrow();
+  });
 });

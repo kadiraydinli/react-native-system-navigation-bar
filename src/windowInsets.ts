@@ -1,3 +1,4 @@
+import { DeviceEventEmitter, type EmitterSubscription } from 'react-native';
 import type { BarStyle } from './index';
 import NativeSystemNavigationBar, {
   type NativeWindowInsets,
@@ -130,3 +131,46 @@ export const normalizeWindowInsets = (
 
 export const getWindowInsets = async (): Promise<WindowInsetsInfo> =>
   normalizeWindowInsets(native == null ? null : await native.getWindowInsets());
+
+// One native observer and one emitter subscription fan out to every JS
+// listener; entries are objects so the same function can subscribe twice.
+const listeners = new Set<{ listener: WindowInsetsListener }>();
+let emitterSubscription: EmitterSubscription | null = null;
+
+const dispatch = (payload: NativeWindowInsets | null): void => {
+  for (const entry of [...listeners]) {
+    if (!listeners.has(entry)) {
+      continue;
+    }
+    try {
+      entry.listener(normalizeWindowInsets(payload));
+    } catch (error) {
+      console.error(error);
+    }
+  }
+};
+
+export const addWindowInsetsListener = (
+  listener: WindowInsetsListener
+): WindowInsetsSubscription => {
+  const entry = { listener };
+  listeners.add(entry);
+  if (emitterSubscription == null) {
+    emitterSubscription = DeviceEventEmitter.addListener(
+      WINDOW_INSETS_EVENT,
+      dispatch
+    );
+    native?.startWindowInsetsUpdates();
+  }
+
+  return {
+    remove: () => {
+      if (!listeners.delete(entry) || listeners.size > 0) {
+        return;
+      }
+      emitterSubscription?.remove();
+      emitterSubscription = null;
+      native?.stopWindowInsetsUpdates();
+    },
+  };
+};

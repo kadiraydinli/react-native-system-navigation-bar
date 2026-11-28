@@ -2,7 +2,7 @@ import { processColor, type ColorValue } from 'react-native';
 import NativeSystemNavigationBar, {
   type BarColors,
 } from './NativeSystemNavigationBar';
-import { getWindowInsets } from './windowInsets';
+import { addWindowInsetsListener, getWindowInsets } from './windowInsets';
 
 export type SystemBar = 'navigation' | 'status' | 'both';
 export type BarStyle = 'light' | 'dark';
@@ -247,6 +247,7 @@ const SystemNavigationBar = {
   isEdgeToEdgeEnabled,
   getNavigationMode,
   getWindowInsets,
+  addWindowInsetsListener,
   // iOS-only.
   setHomeIndicatorAutoHidden,
   setSystemGesturesDeferred,

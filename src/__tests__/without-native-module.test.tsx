@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import SystemNavigationBar from '../index';
+import { EMPTY_WINDOW_INSETS } from '../windowInsets';
 
 // Mirrors a platform where the native module is not registered — for example an
 // app that installed the package but has not been rebuilt yet.
@@ -52,5 +53,11 @@ describe('without a native module', () => {
     await expect(SystemNavigationBar.getNavigationMode()).resolves.toBe(
       'gesture'
     );
+  });
+
+  it('resolves getWindowInsets with an all-zero snapshot', async () => {
+    const insets = await SystemNavigationBar.getWindowInsets();
+    expect(insets).toEqual(EMPTY_WINDOW_INSETS);
+    expect(insets).not.toBe(EMPTY_WINDOW_INSETS);
   });
 });

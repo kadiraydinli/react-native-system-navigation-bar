@@ -21,6 +21,10 @@ jest.mock('../NativeSystemNavigationBar', () => ({
     getNavigationMode: jest.fn(() => Promise.resolve('three-button')),
     setHomeIndicatorAutoHidden: jest.fn(() => Promise.resolve()),
     setSystemGesturesDeferred: jest.fn(() => Promise.resolve()),
+    getWindowInsets: jest.fn(() => Promise.resolve(null)),
+    startWindowInsetsUpdates: jest.fn(),
+    stopWindowInsetsUpdates: jest.fn(),
+    setCaptionBarAppearance: jest.fn(() => Promise.resolve()),
   },
 }));
 

@@ -1,4 +1,9 @@
 import type { BarStyle } from './index';
+import NativeSystemNavigationBar, {
+  type NativeWindowInsets,
+} from './NativeSystemNavigationBar';
+
+const native = NativeSystemNavigationBar;
 
 /** Edge insets in dp. */
 export type Insets = {
@@ -68,3 +73,60 @@ export const EMPTY_WINDOW_INSETS: WindowInsetsInfo = Object.freeze({
     captionBar: false,
   }),
 });
+
+const toNumber = (value: unknown): number =>
+  typeof value === 'number' && Number.isFinite(value) ? value : 0;
+
+const toInsets = (value: unknown): Insets => {
+  const source = (value ?? {}) as Partial<Record<keyof Insets, unknown>>;
+  return {
+    top: toNumber(source.top),
+    right: toNumber(source.right),
+    bottom: toNumber(source.bottom),
+    left: toNumber(source.left),
+  };
+};
+
+const toRects = (value: unknown): InsetsRect[] => {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map((item: unknown) => {
+    const source = (item ?? {}) as Partial<Record<keyof InsetsRect, unknown>>;
+    return {
+      x: toNumber(source.x),
+      y: toNumber(source.y),
+      width: toNumber(source.width),
+      height: toNumber(source.height),
+    };
+  });
+};
+
+/**
+ * Converts the flat native payload into the public shape. Missing or malformed
+ * fields fall back to zeros, so a null payload yields a fresh empty snapshot.
+ */
+export const normalizeWindowInsets = (
+  value: NativeWindowInsets | null | undefined
+): WindowInsetsInfo => {
+  const source = (value ?? {}) as Partial<Record<string, unknown>>;
+  return {
+    statusBars: toInsets(source.statusBars),
+    navigationBars: toInsets(source.navigationBars),
+    captionBar: toInsets(source.captionBar),
+    tappableElement: toInsets(source.tappableElement),
+    systemGestures: toInsets(source.systemGestures),
+    mandatorySystemGestures: toInsets(source.mandatorySystemGestures),
+    displayCutout: toInsets(source.displayCutout),
+    displayCutoutRects: toRects(source.displayCutoutRects),
+    captionBarRects: toRects(source.captionBarRects),
+    visible: {
+      statusBars: source.statusBarsVisible === true,
+      navigationBars: source.navigationBarsVisible === true,
+      captionBar: source.captionBarVisible === true,
+    },
+  };
+};
+
+export const getWindowInsets = async (): Promise<WindowInsetsInfo> =>
+  normalizeWindowInsets(native == null ? null : await native.getWindowInsets());

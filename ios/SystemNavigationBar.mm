@@ -278,6 +278,30 @@ static void RNSNBApplyStateOnMainQueue(void (^mutateState)(void), RCTPromiseReso
   resolve(@"gesture");
 }
 
+// Window insets and the caption bar are Android concepts; on iOS the snapshot
+// is null (mapped to all zeros in JS) and the rest are no-ops.
+- (void)getWindowInsets:(RCTPromiseResolveBlock)resolve
+                 reject:(RCTPromiseRejectBlock)reject
+{
+  resolve(nil);
+}
+
+- (void)startWindowInsetsUpdates
+{
+}
+
+- (void)stopWindowInsetsUpdates
+{
+}
+
+- (void)setCaptionBarAppearance:(NSString *)style
+                     background:(NSString *)background
+                        resolve:(RCTPromiseResolveBlock)resolve
+                         reject:(RCTPromiseRejectBlock)reject
+{
+  resolve(nil);
+}
+
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
     (const facebook::react::ObjCTurboModule::InitParams &)params
 {

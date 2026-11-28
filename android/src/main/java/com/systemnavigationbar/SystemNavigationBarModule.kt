@@ -28,6 +28,8 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
    */
   private var edgeToEdgeWindow: Int? = null
 
+  private val insetsObserver = WindowInsetsObserver(reactContext)
+
   // hide() and show() own the window-wide bars behavior: they reset it to the
   // platform default, under which a hidden bar returns on an edge swipe and
   // stays put. An immersive mode is a separate, explicitly entered state; these
@@ -167,6 +169,22 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
         else -> "three-button"
       }
     )
+  }
+
+  override fun getWindowInsets(promise: Promise) = withWindow(promise) { window ->
+    WindowInsetsReader.read(window)
+  }
+
+  override fun startWindowInsetsUpdates() = insetsObserver.start()
+
+  override fun stopWindowInsetsUpdates() = insetsObserver.stop()
+
+  override fun setCaptionBarAppearance(style: String, background: String, promise: Promise) =
+    withWindow(promise) { window -> CaptionBarAppearance.apply(window, style, background) }
+
+  override fun invalidate() {
+    insetsObserver.dispose()
+    super.invalidate()
   }
 
   /**

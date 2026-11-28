@@ -144,6 +144,8 @@ SystemNavigationBar.setCaptionBarAppearance({ transparentBackground: false }); /
 - **The setting belongs to the window.** When the Activity is recreated, call it again — the same as every other bar setting in this library.
 - The system keeps drawing its own buttons on top of your content. Use [`captionBarRects`](#getwindowinsets) to keep your UI clear of them; see the [desktop header recipe](#desktop-windowing-header).
 
+<img src="https://github.com/kadiraydinli/react-native-system-navigation-bar/blob/main/screenshots/caption-bar.gif?raw=true" width="200" alt="caption bar demo" />
+
 ### `setBarColor(color, options?)`
 
 ```ts
@@ -326,6 +328,10 @@ export function useWindowInsets() {
 }
 ```
 
+One transition can produce more than one call — folding or unfolding, for example, can report an intermediate state before the final one — so treat each snapshot as the latest value rather than counting calls.
+
+<img src="https://github.com/kadiraydinli/react-native-system-navigation-bar/blob/main/screenshots/window-insets.gif?raw=true" width="200" alt="window insets demo" />
+
 ### `setHomeIndicatorAutoHidden(enabled?)`
 
 ```ts
@@ -475,6 +481,9 @@ Behavior change: `getBarColor()` no longer takes a bar argument and **always ret
 
 **Why doesn't `setBarColor` change anything on my device?**
 Two common reasons. On Android 15+ with `targetSdk` 35+, the OS enforces edge-to-edge and ignores app-set bar colors entirely — check with `isEdgeToEdgeEnabled()`. And in gesture navigation mode the navigation "bar" is just a thin transparent handle over your content, so a color change is barely visible — check with `getNavigationMode()`.
+
+**Why does `setBarStyle` not stick for the status bar?**
+A React Native `<StatusBar barStyle=…>` element in your tree re-applies its own style every time it re-renders, which undoes `setBarStyle` for the status bar. Use one of the two to own the status bar icon style, not both.
 
 **Why is my navigation bar color semi-transparent in three-button navigation?**
 On Android 15+ with `targetSdk` 35+, the OS owns the bar background. In three-button mode it takes the requested color but composites it as a translucent scrim over your content; with `setContrastEnforced(false)` it draws nothing at all, and in gesture mode the color is ignored entirely. There is no app-side setting for a fully opaque bar on those versions. On Android 14 and below, colors apply fully opaque as documented.

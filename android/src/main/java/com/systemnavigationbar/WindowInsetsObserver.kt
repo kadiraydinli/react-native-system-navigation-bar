@@ -23,9 +23,8 @@ class WindowInsetsObserver(
   private var decorRef: WeakReference<View>? = null
   private var lastPlatformInsets: WindowInsets? = null
   private var lastSnapshot: WindowInsetsSnapshot? = null
+  // Set while the current window still owes JS its first real snapshot.
   private var emitOnNextSnapshot = false
-  // True once attached during this start(); a later attach means a new window, owed one emit.
-  private var attachedBefore = false
 
   private val preDrawListener = ViewTreeObserver.OnPreDrawListener {
     decorRef?.get()?.let(::checkForChange)
@@ -37,7 +36,7 @@ class WindowInsetsObserver(
       if (active) return@runOnUiThread
       active = true
       reactContext.addLifecycleEventListener(this)
-      reactContext.currentActivity?.let { attach(it, emitInitial = false) }
+      reactContext.currentActivity?.let(::attach)
     }
   }
 
@@ -45,7 +44,6 @@ class WindowInsetsObserver(
     UiThreadUtil.runOnUiThread {
       if (!active) return@runOnUiThread
       active = false
-      attachedBefore = false
       reactContext.removeLifecycleEventListener(this)
       detach()
     }
@@ -61,7 +59,7 @@ class WindowInsetsObserver(
       return
     }
     detach()
-    attach(activity, emitInitial = attachedBefore)
+    attach(activity)
   }
 
   override fun onHostPause() {}
@@ -70,18 +68,19 @@ class WindowInsetsObserver(
     detach()
   }
 
-  private fun attach(activity: Activity, emitInitial: Boolean) {
+  // Every newly observed window reports its insets once, so a subscriber that read
+  // zeros (window not laid out yet) or had no Activity still gets the real values.
+  private fun attach(activity: Activity) {
     val decor = activity.window?.decorView ?: return
     val observer = decor.viewTreeObserver
     if (!observer.isAlive) return
     observer.addOnPreDrawListener(preDrawListener)
     activityRef = WeakReference(activity)
     decorRef = WeakReference(decor)
-    attachedBefore = true
     lastPlatformInsets = decor.rootWindowInsets
     lastSnapshot = WindowInsetsReader.snapshot(decor)
-    emitOnNextSnapshot = emitInitial
-    if (emitInitial) lastSnapshot?.let(::emit)
+    emitOnNextSnapshot = true
+    lastSnapshot?.let(::emit)
   }
 
   private fun detach() {
@@ -98,9 +97,10 @@ class WindowInsetsObserver(
   private fun checkForChange(decor: View) {
     val platformInsets = decor.rootWindowInsets
     val previous = lastSnapshot
-    // Same insets object and density means nothing changed; skip building a snapshot.
+    // Same insets object and densities means nothing changed; skip building a snapshot.
     if (previous != null && platformInsets != null && platformInsets === lastPlatformInsets &&
-      previous.density == decor.resources.displayMetrics.density
+      previous.density == decor.resources.displayMetrics.density &&
+      previous.reactDensity == WindowInsetsReader.reactDensity()
     ) {
       return
     }
@@ -108,8 +108,7 @@ class WindowInsetsObserver(
     val next = WindowInsetsReader.snapshot(decor) ?: return
     lastSnapshot = next
     if (previous == null) {
-      // First valid snapshot after attaching before insets existed: baseline only,
-      // unless a reattach to a new Activity is still owed its single emit.
+      // First valid snapshot after attaching before insets existed.
       if (emitOnNextSnapshot) emit(next)
       return
     }
@@ -117,8 +116,14 @@ class WindowInsetsObserver(
   }
 
   private fun emit(snapshot: WindowInsetsSnapshot) {
+    if (!reactContext.hasActiveReactInstance()) {
+      // Nobody to receive it now: forget the baseline so the next pre-draw retries.
+      lastSnapshot = null
+      lastPlatformInsets = null
+      emitOnNextSnapshot = true
+      return
+    }
     emitOnNextSnapshot = false
-    if (!reactContext.hasActiveReactInstance()) return
     reactContext.emitDeviceEvent(EVENT_NAME, snapshot.toWritableMap())
   }
 

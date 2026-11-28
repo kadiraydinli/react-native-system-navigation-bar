@@ -34,6 +34,8 @@ data class WindowInsetsSnapshot(
   val captionBarVisible: Boolean = false,
   // Only used for diffing: the same px values mean different dp after a density change.
   val density: Float = 0f,
+  // React Native's own density, which the dp conversion uses and which can update later.
+  val reactDensity: Float = 0f,
 ) {
   companion object {
     val EMPTY = WindowInsetsSnapshot()
@@ -43,6 +45,8 @@ data class WindowInsetsSnapshot(
 object WindowInsetsReader {
   fun read(window: Window): WritableMap =
     (snapshot(window.decorView) ?: WindowInsetsSnapshot.EMPTY).toWritableMap()
+
+  fun reactDensity(): Float = PixelUtil.toPixelFromDIP(1f)
 
   fun snapshot(view: View): WindowInsetsSnapshot? {
     val insets = ViewCompat.getRootWindowInsets(view) ?: return null
@@ -62,6 +66,7 @@ object WindowInsetsReader {
       captionBarVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
         insets.isVisible(WindowInsetsCompat.Type.captionBar()),
       density = view.resources.displayMetrics.density,
+      reactDensity = reactDensity(),
     )
   }
 

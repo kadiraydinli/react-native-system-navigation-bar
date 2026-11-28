@@ -67,6 +67,15 @@ describe('getWindowInsets', () => {
     });
   });
 
+  it('propagates a native rejection', async () => {
+    const error = Object.assign(new Error('no current Activity'), {
+      code: 'E_NO_ACTIVITY',
+    });
+    mockNative.getWindowInsets.mockRejectedValueOnce(error);
+
+    await expect(SystemNavigationBar.getWindowInsets()).rejects.toBe(error);
+  });
+
   it('maps a null native result to a fresh copy of the empty snapshot', async () => {
     mockNative.getWindowInsets.mockResolvedValueOnce(null);
 
@@ -192,6 +201,23 @@ describe('addWindowInsetsListener', () => {
 
     expect(later).not.toHaveBeenCalled();
     earlier.remove();
+  });
+
+  it('does not deliver the current event to a listener added during dispatch', () => {
+    const added = jest.fn();
+    let addedSubscription: { remove: () => void } | undefined;
+    const first = SystemNavigationBar.addWindowInsetsListener(() => {
+      addedSubscription ??= SystemNavigationBar.addWindowInsetsListener(added);
+    });
+
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+    expect(added).not.toHaveBeenCalled();
+
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+    expect(added).toHaveBeenCalledTimes(1);
+
+    first.remove();
+    addedSubscription?.remove();
   });
 
   it('treats the same function added twice as two subscriptions', () => {

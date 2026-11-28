@@ -85,6 +85,8 @@ object WindowInsetsReader {
   }
 }
 
+// Uses React Native's own density on purpose: RN converts layout dp back to px with
+// the same value, so these numbers line up with RN layout even if it lags a display change.
 private fun dp(px: Int): Double = PixelUtil.toDIPFromPixel(px.toFloat()).toDouble()
 
 private fun Insets.toWritableMap(): WritableMap = Arguments.createMap().apply {

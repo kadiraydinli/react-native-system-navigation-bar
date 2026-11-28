@@ -171,7 +171,15 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
     )
   }
 
-  override fun getWindowInsets(promise: Promise) = withWindow(promise) { window ->
+  override fun getWindowInsets(promise: Promise) {
+    if (reactApplicationContext.currentActivity == null) {
+      promise.reject("E_NO_ACTIVITY", "Cannot read window insets: no current Activity.")
+      return
+    }
+    readWindowInsets(promise)
+  }
+
+  private fun readWindowInsets(promise: Promise) = withWindow(promise) { window ->
     WindowInsetsReader.read(window)
   }
 

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Switch,
   Text,
@@ -218,9 +217,16 @@ export default function App() {
       });
     });
 
+  // Owned by this library rather than RN's <StatusBar>, which re-applies its own
+  // style on every re-render and would undo setBarStyle calls made from the cards.
+  useEffect(() => {
+    SystemNavigationBar.setBarStyle(isDark ? 'light' : 'dark', 'status').catch(
+      () => {}
+    );
+  }, [isDark]);
+
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -788,9 +794,11 @@ const styles = StyleSheet.create({
   },
   statusLabel: {
     fontSize: 13,
+    flexShrink: 1,
   },
   statusValue: {
     fontSize: 13,
+    flexShrink: 0,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },

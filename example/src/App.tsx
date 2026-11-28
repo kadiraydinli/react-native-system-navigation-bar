@@ -148,11 +148,13 @@ export default function App() {
 
   const onToggleCaptionTransparent = (value: boolean) => {
     setCaptionTransparent(value);
-    run(() =>
-      SystemNavigationBar.setCaptionBarAppearance({
+    run(async () => {
+      await SystemNavigationBar.setCaptionBarAppearance({
         transparentBackground: value,
-      })
-    );
+      });
+      // The overlay is drawn from these values, so make sure they are current.
+      setInsets(await SystemNavigationBar.getWindowInsets());
+    });
   };
 
   const onSetCaptionStyle = (style: BarStyle) => {

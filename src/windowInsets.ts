@@ -154,14 +154,16 @@ export const addWindowInsetsListener = (
   listener: WindowInsetsListener
 ): WindowInsetsSubscription => {
   const entry = { listener };
-  listeners.add(entry);
   if (emitterSubscription == null) {
+    // Start native first: if it throws (e.g. a stale native build), no
+    // registry state is left behind.
+    native?.startWindowInsetsUpdates();
     emitterSubscription = DeviceEventEmitter.addListener(
       WINDOW_INSETS_EVENT,
       dispatch
     );
-    native?.startWindowInsetsUpdates();
   }
+  listeners.add(entry);
 
   return {
     remove: () => {
@@ -186,5 +188,8 @@ export const setCaptionBarAppearance = async (
         ? 'transparent'
         : 'opaque'
       : 'none';
+  if (style === 'none' && background === 'none') {
+    return;
+  }
   await native?.setCaptionBarAppearance(style, background);
 };

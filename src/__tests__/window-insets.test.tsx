@@ -220,6 +220,23 @@ describe('addWindowInsetsListener', () => {
     addedSubscription?.remove();
   });
 
+  it('leaves no state behind when starting native updates throws', () => {
+    mockNative.startWindowInsetsUpdates.mockImplementationOnce(() => {
+      throw new TypeError('startWindowInsetsUpdates is not a function');
+    });
+    expect(() =>
+      SystemNavigationBar.addWindowInsetsListener(jest.fn())
+    ).toThrow(TypeError);
+
+    const listener = jest.fn();
+    const subscription = SystemNavigationBar.addWindowInsetsListener(listener);
+    expect(mockNative.startWindowInsetsUpdates).toHaveBeenCalledTimes(2);
+    DeviceEventEmitter.emit(WINDOW_INSETS_EVENT, NATIVE_PAYLOAD);
+    expect(listener).toHaveBeenCalledTimes(1);
+    subscription.remove();
+    expect(mockNative.stopWindowInsetsUpdates).toHaveBeenCalledTimes(1);
+  });
+
   it('treats the same function added twice as two subscriptions', () => {
     const listener = jest.fn();
     const first = SystemNavigationBar.addWindowInsetsListener(listener);
@@ -236,12 +253,9 @@ describe('addWindowInsetsListener', () => {
 });
 
 describe('setCaptionBarAppearance', () => {
-  it('leaves both flags untouched for empty options', async () => {
+  it('does not call native when there is nothing to change', async () => {
     await SystemNavigationBar.setCaptionBarAppearance({});
-    expect(mockNative.setCaptionBarAppearance).toHaveBeenCalledWith(
-      'none',
-      'none'
-    );
+    expect(mockNative.setCaptionBarAppearance).not.toHaveBeenCalled();
   });
 
   it('passes the icon style', async () => {
@@ -274,25 +288,12 @@ describe('setCaptionBarAppearance', () => {
   it('tolerates untyped callers', async () => {
     // @ts-expect-error untyped callers reach this path
     await SystemNavigationBar.setCaptionBarAppearance();
-    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
-      'none',
-      'none'
-    );
-
     // @ts-expect-error untyped callers reach this path
     await SystemNavigationBar.setCaptionBarAppearance(null);
-    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
-      'none',
-      'none'
-    );
-
     await SystemNavigationBar.setCaptionBarAppearance({
       // @ts-expect-error untyped callers reach this path
       transparentBackground: 'yes',
     });
-    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
-      'none',
-      'none'
-    );
+    expect(mockNative.setCaptionBarAppearance).not.toHaveBeenCalled();
   });
 });

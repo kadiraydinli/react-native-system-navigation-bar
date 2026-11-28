@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.0.2](https://github.com/kadiraydinli/react-native-system-navigation-bar/compare/v3.0.1...v3.0.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **android:** skip explicit Kotlin plugin when AGP registers the kotlin extension ([#83](https://github.com/kadiraydinli/react-native-system-navigation-bar/issues/83)) ([9d8c3bb](https://github.com/kadiraydinli/react-native-system-navigation-bar/commit/9d8c3bb0f33bf06ffdcb93b1cf3e81d37f102034))
+
 ## [3.0.1](https://github.com/kadiraydinli/react-native-system-navigation-bar/compare/v3.0.0...v3.0.1) (2026-08-24)
 
 

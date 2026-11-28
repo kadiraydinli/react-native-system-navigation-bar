@@ -174,3 +174,17 @@ export const addWindowInsetsListener = (
     },
   };
 };
+
+export const setCaptionBarAppearance = async (
+  options: CaptionBarAppearanceOptions
+): Promise<void> => {
+  const style = options?.style ?? 'none';
+  const transparent = options?.transparentBackground;
+  const background =
+    typeof transparent === 'boolean'
+      ? transparent
+        ? 'transparent'
+        : 'opaque'
+      : 'none';
+  await native?.setCaptionBarAppearance(style, background);
+};

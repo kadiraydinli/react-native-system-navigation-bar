@@ -35,6 +35,9 @@ describe('without a native module', () => {
     await expect(
       SystemNavigationBar.setSystemGesturesDeferred()
     ).resolves.toBeUndefined();
+    await expect(
+      SystemNavigationBar.setCaptionBarAppearance({ style: 'dark' })
+    ).resolves.toBeUndefined();
   });
 
   it('resolves getters with neutral defaults that round-trip', async () => {

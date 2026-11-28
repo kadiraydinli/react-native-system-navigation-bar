@@ -208,3 +208,65 @@ describe('addWindowInsetsListener', () => {
     second.remove();
   });
 });
+
+describe('setCaptionBarAppearance', () => {
+  it('leaves both flags untouched for empty options', async () => {
+    await SystemNavigationBar.setCaptionBarAppearance({});
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenCalledWith(
+      'none',
+      'none'
+    );
+  });
+
+  it('passes the icon style', async () => {
+    await SystemNavigationBar.setCaptionBarAppearance({ style: 'dark' });
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenCalledWith(
+      'dark',
+      'none'
+    );
+  });
+
+  it('maps transparentBackground to transparent or opaque', async () => {
+    await SystemNavigationBar.setCaptionBarAppearance({
+      transparentBackground: true,
+    });
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
+      'none',
+      'transparent'
+    );
+
+    await SystemNavigationBar.setCaptionBarAppearance({
+      style: 'light',
+      transparentBackground: false,
+    });
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
+      'light',
+      'opaque'
+    );
+  });
+
+  it('tolerates untyped callers', async () => {
+    // @ts-expect-error untyped callers reach this path
+    await SystemNavigationBar.setCaptionBarAppearance();
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
+      'none',
+      'none'
+    );
+
+    // @ts-expect-error untyped callers reach this path
+    await SystemNavigationBar.setCaptionBarAppearance(null);
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
+      'none',
+      'none'
+    );
+
+    await SystemNavigationBar.setCaptionBarAppearance({
+      // @ts-expect-error untyped callers reach this path
+      transparentBackground: 'yes',
+    });
+    expect(mockNative.setCaptionBarAppearance).toHaveBeenLastCalledWith(
+      'none',
+      'none'
+    );
+  });
+});

@@ -361,6 +361,9 @@ describe('deprecation warnings', () => {
     await fresh!.hide();
     await fresh!.setBarColor('red');
     await fresh!.setEdgeToEdge();
+    await fresh!.getWindowInsets();
+    fresh!.addWindowInsetsListener(() => {}).remove();
+    await fresh!.setCaptionBarAppearance({ transparentBackground: true });
 
     expect(console.warn).not.toHaveBeenCalled();
   });

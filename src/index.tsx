@@ -2,7 +2,11 @@ import { processColor, type ColorValue } from 'react-native';
 import NativeSystemNavigationBar, {
   type BarColors,
 } from './NativeSystemNavigationBar';
-import { addWindowInsetsListener, getWindowInsets } from './windowInsets';
+import {
+  addWindowInsetsListener,
+  getWindowInsets,
+  setCaptionBarAppearance,
+} from './windowInsets';
 
 export type SystemBar = 'navigation' | 'status' | 'both';
 export type BarStyle = 'light' | 'dark';
@@ -239,6 +243,7 @@ const SystemNavigationBar = {
   show,
   setImmersive,
   setBarStyle,
+  setCaptionBarAppearance,
   setBarColor,
   getBarColor,
   setDividerColor,

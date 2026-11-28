@@ -171,17 +171,10 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
     )
   }
 
-  override fun getWindowInsets(promise: Promise) {
-    if (reactApplicationContext.currentActivity == null) {
-      promise.reject("E_NO_ACTIVITY", "Cannot read window insets: no current Activity.")
-      return
+  override fun getWindowInsets(promise: Promise) =
+    withWindow(promise, "Cannot read window insets: no current Activity.") { window ->
+      WindowInsetsReader.read(window)
     }
-    readWindowInsets(promise)
-  }
-
-  private fun readWindowInsets(promise: Promise) = withWindow(promise) { window ->
-    WindowInsetsReader.read(window)
-  }
 
   override fun startWindowInsetsUpdates() = insetsObserver.start()
 
@@ -200,10 +193,14 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
    * settles [promise] exactly once: with the block's value (Unit maps to null)
    * or with the thrown exception.
    */
-  private fun withWindow(promise: Promise, block: (Window) -> Any?) {
+  private fun withWindow(
+    promise: Promise,
+    noActivityMessage: String = "Cannot change system bars: no current Activity.",
+    block: (Window) -> Any?,
+  ) {
     val activity = reactApplicationContext.currentActivity
     if (activity == null) {
-      promise.reject("E_NO_ACTIVITY", "Cannot change system bars: no current Activity.")
+      promise.reject("E_NO_ACTIVITY", noActivityMessage)
       return
     }
     UiThreadUtil.runOnUiThread {

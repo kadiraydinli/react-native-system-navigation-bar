@@ -128,13 +128,23 @@ export default function App() {
     if (!liveInsets) {
       return undefined;
     }
+    // A refresh that resolves after a listener event must not overwrite it.
+    let received = false;
     const subscription = SystemNavigationBar.addWindowInsetsListener((next) => {
+      received = true;
       setInsets(next);
       setInsetsUpdates((count) => count + 1);
       setLastInsetsUpdate(new Date());
     });
+    // Changes made while Live updates was off are only reported on the next change.
+    run(async () => {
+      const current = await SystemNavigationBar.getWindowInsets();
+      if (!received) {
+        setInsets(current);
+      }
+    });
     return () => subscription.remove();
-  }, [liveInsets]);
+  }, [liveInsets, run]);
 
   const onToggleCaptionTransparent = (value: boolean) => {
     setCaptionTransparent(value);

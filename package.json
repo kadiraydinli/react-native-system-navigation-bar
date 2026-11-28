@@ -60,7 +60,11 @@
     "turbo-module",
     "new-architecture",
     "home-indicator",
-    "defer-system-gestures"
+    "defer-system-gestures",
+    "window-insets",
+    "desktop-windowing",
+    "caption-bar",
+    "taskbar"
   ],
   "repository": {
     "type": "git",

@@ -139,6 +139,7 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
   override fun setEdgeToEdge(enabled: Boolean, promise: Promise) = withWindow(promise) { window ->
     WindowCompat.setDecorFitsSystemWindows(window, !enabled)
     edgeToEdgeWindow = if (enabled) System.identityHashCode(window) else null
+    Unit // an assignment is not an expression for Kotlin 1.9 (RN 0.76 apps)
   }
 
   override fun isEdgeToEdgeEnabled(promise: Promise) {

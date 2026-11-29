@@ -27,17 +27,17 @@ Notlar:
 | Q3 | Döndürme 0→1→3→0 | ✅ | Her adımda tek güncelleme. Nav bar ve cutout doğru kenara geçiyor, rect'ler de |
 | Q4 | Tablet taskbar, gesture nav | ✅ | Gizli: navigationBars.bottom 32, tappableElement.bottom 0. Sabit: ikisi de 56, tek güncelleme. Kısa kaydırmayla açılan geçici taskbar inset'i değiştirmiyor. S5 doğrulandı |
 | Q5 | Tablet, 3 tuşlu + kalıcı taskbar | ✅ | navigationBars.bottom 56 = tappableElement.bottom 56. systemGestures sol/sağ 30 kalıyor (tablette) |
-| Q6 | Katlanır: katla ↔ aç | ✅ (not) | Değerler yeni ekrana göre doğru (iç 851.7dp genişlik, dış 443.1dp). Her geçişte **2** güncelleme geliyor (ara durum + son). README'ye not eklendi. Activity yeniden yaratma varyantı yapılmadı (rebuild gerekiyor) |
+| Q6 | Katlanır: katla ↔ aç | ✅ (not) | Değerler yeni ekrana göre doğru (iç 851.7dp genişlik, dış 443.1dp). Her geçişte **2** güncelleme geliyor (ara durum + son). README'ye not eklendi. **Activity yeniden yaratılan varyant** (manifest'ten size configChanges geçici olarak kaldırıldı): 7 yeniden yaratmada değerler doğru, her değişimde tek güncelleme, çökme yok |
 | Q7 | Masaüstü pencere | ✅ | captionBar.top 48, visible.captionBar true. 2 caption rect (ilki 0,0,84x48, pencereye göre). Pencere taşıma: rect'ler aynı, güncelleme yok. Yeniden boyutlama: tek güncelleme |
 | Q8 | setCaptionBarAppearance | ✅ | Şeffaf açık: header şeffaf, demo şeridi görünüyor. light → beyaz, dark → koyu butonlar. Şeffaf kapalı: sistem header'ı geri geliyor |
 | Q9 | Caption bitleri bağımsız | ✅ | setBarStyle caption bitlerini değiştirmiyor, caption çağrıları status/nav bitlerini değiştirmiyor |
 | Q10 | Immersive + masaüstü | ✅ (zayıf) | captionBar visible true, status/nav false. Masaüstü penceresi zaten bar'larla çakışmadığı için immersive'in etkisi ayrıca kanıtlanamadı |
 | Q11 | RN `StatusBar translucent` | n/a | Example'da bu toggle yok |
-| Q12 | Eski API seviyeleri (24–34) | ⏸ | Bu turda yapılmadı (ayrı imaj indirmeleri gerekiyor) |
+| Q12 | Eski API seviyeleri | ✅ | **API 24**: çökme yok, rect'ler boş, captionBar 0, döndürmede güncelleme. **API 28** (yapay cutout): cutout rect dolu, yatayda cutout kenarı navigationBars'a sayılıyor (AndroidX yaklaşımı, README'ye eklendi). Gesture/tappable türleri 29 altında 0 değil, yaklaşık (README düzeltildi). 29/30/34 kapsam dışı bırakıldı (owner kararı) |
 | Q13 | Listener yaşam döngüsü | ✅ | Kapalıyken güncelleme yok. Açılınca 1 ilk çağrı + her değişimde 1. Arka plan/ön plan değişimsiz: güncelleme yok. Arka planda değişim: dönüşte 1 güncelleme. Force-stop + relaunch temiz. Dev menü reload release build'de test edilemedi |
 | Q14 | Performans | ✅ | 20 hızlı kaydırmada sayaç sabit kaldı |
 | Q15 | iOS | ✅ | Sıfır snapshot, döndürme ve açma/katlamada güncelleme yok, caption çağrıları hatasız. Home indicator ve gesture defer çalışıyor |
-| Q16 | RN 0.76 codegen | ⏸ | Bu turda yapılmadı |
+| Q16 | RN 0.76 uyumu | ✅ (düzeltmeyle) | RN 0.76.9: codegen yeni spec'i üretiyor, iOS derleniyor, tsc geçiyor. **Android derlenmiyordu** (main'de de vardı): `ReactModuleInfo` isimli argümanları (0.76'da `_name`…) ve Kotlin 1.9'da atamayla biten lambda. Düzeltildi (`3ab8cb1`), 0.76.9 + Kotlin 1.9.25 ve 0.88'de derleme doğrulandı |
 | Q17 | Regresyon (eski kartlar) | ✅ | Hide/show, 3 immersive mod, ikon stili, renkler (Android 17'de beklenen no-op), divider, flag'ler, Status kartı |
 
 Çökme yok. Hiçbir cihazda `FATAL` veya `ReactNativeJS` hatası yok.
@@ -46,12 +46,14 @@ Notlar:
 
 - Example: RN `<StatusBar barStyle>` her render'da status bar stilini geri yazıp `setBarStyle('light')`'ı eziyordu. Example'da kaldırıldı, tema stili `setBarStyle` ile ayarlanıyor. README'ye SSS eklendi.
 - Example: dar pencerede `mandatorySystemGestures` satırı taşıyordu. Etiket artık alt satıra kayıyor.
+- Kütüphane: RN 0.76 / Kotlin 1.9 derleme hatası (Q16).
+- README: API 29 altı gesture/tappable değerleri ve API 28 cutout notu (Q12).
 - README: bir geçişin birden fazla güncelleme üretebileceği notu (Q6).
 
 ## Açık kalanlar
 
-- Q12 (API 24/28/29/30/34) ve Q16 (RN 0.76 codegen build).
-- Q6'nın Activity yeniden yaratılan varyantı.
+- API 29, 30, 34 cihaz testi (owner kararıyla kapsam dışı; 24 ve 28 aynı kod yollarını kapsıyor).
+- `onHostResume` ile yeni Activity'ye yeniden bağlanma yolu doğrudan denenmedi: example'ın aboneliği remount'ta yenilendiği için her yeni Activity taze `start()` ile bağlandı.
 - Gözlem: 3 tuşlu nav'a ilk geçişte Activity bir kez yeniden yaratıldı ve ilk `getWindowInsets()` eski değeri döndürdü. Live updates düzeltti. README zaten önce abone olmayı öneriyor.
 
 ## Kanıtlar

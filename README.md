@@ -8,7 +8,7 @@ Control the system bars from React Native: hide or show the navigation and statu
 
 ## Platform support
 
-Android is the primary platform: every API in this library is implemented there, and the Android methods are silent no-ops on iOS. iOS gets two dedicated methods of its own — [`setHomeIndicatorAutoHidden`](#sethomeindicatorautohiddenenabled) and [`setSystemGesturesDeferred`](#setsystemgesturesdeferredenabled) — which are silent no-ops on Android. The window insets APIs — [`getWindowInsets`](#getwindowinsets) and [`addWindowInsetsListener`](#addwindowinsetslistenerlistener) — report real values on Android and an all-zero snapshot on iOS, where [react-native-safe-area-context](https://github.com/AppAndFlow/react-native-safe-area-context) remains the right tool. No method requires a platform check before calling.
+Android is the primary platform: every API in this library is implemented there, and the Android methods are silent no-ops on iOS. iOS gets two dedicated methods of its own — [`setHomeIndicatorAutoHidden`](#sethomeindicatorautohiddenenabled) and [`setSystemGesturesDeferred`](#setsystemgesturesdeferredenabled) — which are silent no-ops on Android. The window insets APIs — [`getWindowInsets`](#getwindowinsets) and [`addWindowInsetsListener`](#addwindowinsetslistenerlistener) — report real values on Android and zeros on iOS, where [react-native-safe-area-context](https://github.com/AppAndFlow/react-native-safe-area-context) remains the right tool. No method requires a platform check before calling.
 
 **Version 3 supports the New Architecture only** and requires React Native 0.76 or newer. It is implemented as a TurboModule. If your app still runs the old architecture, stay on [v2.8.0](https://github.com/kadiraydinli/react-native-system-navigation-bar/tree/v2.8.0).
 
@@ -132,17 +132,15 @@ setCaptionBarAppearance(options: {
 }): Promise<void>
 ```
 
-Styles the **caption bar** — the header with the minimize, maximize and close buttons that the system draws above every app window in [desktop windowing](https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing). `transparentBackground: true` removes the system header background so your own content (a title, tabs, a toolbar) can show through; `false` brings the system background back. `style` follows [`setBarStyle`](#setbarstylestyle-bar): `'light'` means light icons for dark backgrounds, `'dark'` means dark icons for light backgrounds. Only the keys you pass are changed; anything left out keeps its current value, and the status and navigation bar icon styles are never touched (nor does `setBarStyle` touch the caption bar). On Android an unknown `style` rejects the promise; a non-boolean `transparentBackground` is ignored. **Android 15 (API 35) and higher** — a silent no-op on older versions and on iOS. See [APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND](https://developer.android.com/reference/android/view/WindowInsetsController#APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND).
+Styles the **caption bar** — the system header with the minimize, maximize and close buttons above an app window in [desktop windowing](https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing). `transparentBackground: true` lets your own content show through; `false` restores the system background. `style` works as in [`setBarStyle`](#setbarstylestyle-bar), independently of the status and navigation bars. Keys you omit keep their value; an unknown `style` rejects, a non-boolean `transparentBackground` is ignored. **Android 15 (API 35) and higher** — a silent no-op on older versions and on iOS. See [APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND](https://developer.android.com/reference/android/view/WindowInsetsController#APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND) and the [desktop header recipe](#desktop-windowing-header).
 
 ```js
 SystemNavigationBar.setCaptionBarAppearance({ transparentBackground: true, style: 'dark' });
 SystemNavigationBar.setCaptionBarAppearance({ transparentBackground: false }); // system header again
 ```
 
-- **`style` needs a transparent background to be visible.** By platform definition the icon style only applies while the caption bar background is transparent; with the system background it resolves without a visible change.
-- **The caption bar only exists in a desktop window.** On a phone, or a tablet running the app full screen, the call is harmless and has no visible effect.
-- **The setting belongs to the window.** When the Activity is recreated, call it again — the same as every other bar setting in this library.
-- The system keeps drawing its own buttons on top of your content. Use [`captionBarRects`](#getwindowinsets) to keep your UI clear of them; see the [desktop header recipe](#desktop-windowing-header).
+- **`style` needs a transparent background to be visible** — with the system background it has no visible effect.
+- **The caption bar only exists in a desktop window**, so elsewhere the call has no visible effect. The setting belongs to the window: call it again when the Activity is recreated.
 
 <img src="https://github.com/kadiraydinli/react-native-system-navigation-bar/blob/main/screenshots/caption-bar.gif?raw=true" width="200" alt="caption bar demo" />
 
@@ -274,7 +272,7 @@ type WindowInsetsInfo = {
 getWindowInsets(): Promise<WindowInsetsInfo>
 ```
 
-Returns a snapshot of the current window's insets, **one value per Android [inset type](https://developer.android.com/reference/android/view/WindowInsets.Type)** instead of a single combined safe area: the bars, the caption bar of a desktop window, the area that is safe for taps, the system gesture zones and the display cutout. All values are in **dp relative to the app window**, so they can go straight into styles. The `*Rects` arrays describe the exact areas the cutout and the caption bar buttons occupy, and `visible` tells a hidden bar apart from a missing one. The types are exported (`Insets`, `InsetsRect`, `WindowInsetsInfo`). See [Window insets: what this adds to safe-area-context](#window-insets-what-this-adds-to-safe-area-context) for what each field means and its minimum API level.
+Returns a snapshot of the current window's insets, **one value per Android [inset type](https://developer.android.com/reference/android/view/WindowInsets.Type)** instead of one combined safe area, in **dp relative to the app window**. The `*Rects` arrays locate the cutout and caption buttons; `visible` tells a hidden bar from a missing one. Types are exported (`Insets`, `InsetsRect`, `WindowInsetsInfo`). Fields and API levels: [Window insets: what this adds to safe-area-context](#window-insets-what-this-adds-to-safe-area-context).
 
 ```js
 const insets = await SystemNavigationBar.getWindowInsets();
@@ -282,7 +280,7 @@ const insets = await SystemNavigationBar.getWindowInsets();
 // insets.captionBar.top → the desktop window header height, 0 outside desktop windowing
 ```
 
-On Android, the promise rejects with `E_NO_ACTIVITY` when there is no current Activity, and resolves an all-zero snapshot when the window is not attached yet. On iOS, and when the native module is unavailable, it resolves an all-zero snapshot — every inset `0`, both rect arrays empty and every `visible` flag `false`.
+On Android it rejects with `E_NO_ACTIVITY` without a current Activity and resolves zeros before the window is attached; on iOS, or without the native module, it resolves zeros, empty rects and `false` flags.
 
 ### `addWindowInsetsListener(listener)`
 
@@ -292,7 +290,7 @@ addWindowInsetsListener(
 ): { remove: () => void }
 ```
 
-Calls `listener` with a new snapshot whenever the window insets change — on rotation, folding or unfolding, switching between gesture and button navigation, showing or hiding a bar, the taskbar changing, or entering, moving out of and resizing a desktop window. It is also called once with the current insets when the library starts watching a window — when the first listener subscribes and when a new Activity window appears — so a listener added before the window is laid out still receives the real values. A listener added while others are already subscribed is not called on subscription: **subscribe first, then read the starting value with `getWindowInsets()`**, so no change can slip in between. Call `remove()` on the returned subscription to stop listening; it is safe to call more than once. The library watches the window only while at least one listener is subscribed, and it observes the window without replacing any insets listener that React Native, another library or your own native code has installed. The types are exported (`WindowInsetsListener`, `WindowInsetsSubscription`).
+Calls `listener` with a new snapshot whenever the insets change — rotation, folding, navigation mode, bar visibility, the taskbar, or entering, leaving or resizing a desktop window. It is also called once when the library starts watching a window (first subscription, or a new Activity window), so an early listener still gets real values; later listeners are not, so **subscribe first, then read the starting value with `getWindowInsets()`**. `remove()` is safe to call twice. The window is watched only while a listener exists, without replacing insets listeners installed by React Native, other libraries or your native code. Types are exported (`WindowInsetsListener`, `WindowInsetsSubscription`).
 
 ```js
 const subscription = SystemNavigationBar.addWindowInsetsListener((insets) => {
@@ -328,7 +326,7 @@ export function useWindowInsets() {
 }
 ```
 
-One transition can produce more than one call — folding or unfolding, for example, can report an intermediate state before the final one — so treat each snapshot as the latest value rather than counting calls.
+One transition can produce more than one call (folding can report an intermediate state), so treat each snapshot as the latest value.
 
 <img src="https://github.com/kadiraydinli/react-native-system-navigation-bar/blob/main/screenshots/window-insets.gif?raw=true" width="200" alt="window insets demo" />
 
@@ -360,28 +358,28 @@ SystemNavigationBar.setSystemGesturesDeferred(false);
 
 ## Window insets: what this adds to safe-area-context
 
-[react-native-safe-area-context](https://github.com/AppAndFlow/react-native-safe-area-context) answers one question well: how far content must stay from the edges so nothing is hidden. On Android it merges the status bars, navigation bars, display cutout and caption bar into a single set of edge insets. `getWindowInsets()` does not replace that — keep using safe-area-context for padding your screens — it adds the pieces a single number cannot express: where taps are safe, where system gestures win, whether a bar is hidden or absent, and where exactly the cutout and the desktop window buttons are.
+[react-native-safe-area-context](https://github.com/AppAndFlow/react-native-safe-area-context) merges the bars, cutout and caption bar into one set of edge insets — keep using it to pad screens. `getWindowInsets()` adds what one number cannot: where taps are safe, where system gestures win, whether a bar is hidden or absent, and where the cutout and window buttons are.
 
 | Field | Android type | Min API | When it helps |
 | --- | --- | --- | --- |
-| `statusBars` | [`statusBars()`](https://developer.android.com/reference/android/view/WindowInsets.Type#statusBars()) | 24 | Top padding for a custom header that draws behind the status bar. |
-| `navigationBars` | [`navigationBars()`](https://developer.android.com/reference/android/view/WindowInsets.Type#navigationBars()) | 24 | How far the navigation bar, gesture handle or taskbar reaches into the window. Use it to keep content visible. |
-| `captionBar` | [`captionBar()`](https://developer.android.com/reference/android/view/WindowInsets.Type#captionBar()) | 30 | Height of the desktop window header. Non-zero only in a desktop or freeform window, which in practice means Android 15+ desktop windowing. |
-| `tappableElement` | [`tappableElement()`](https://developer.android.com/reference/android/view/WindowInsets.Type#tappableElement()) | 29 (approximate below) | How far buttons and other tap targets must stay from the edges. Smaller than `navigationBars` when the system lets taps through, as in gesture navigation. Use it to place a floating action button or bottom toolbar as low as possible. |
-| `systemGestures` | [`systemGestures()`](https://developer.android.com/reference/android/view/WindowInsets.Type#systemGestures()) | 29 (approximate below) | Edges where the system's back and home gestures take priority over your swipes. Keep horizontal drawers, sliders and carousels clear of them. |
-| `mandatorySystemGestures` | [`mandatorySystemGestures()`](https://developer.android.com/reference/android/view/WindowInsets.Type#mandatorySystemGestures()) | 29 (approximate below) | The part of `systemGestures` an app cannot opt out of (typically the home gesture at the bottom). |
-| `displayCutout` | [`displayCutout()`](https://developer.android.com/reference/android/view/WindowInsets.Type#displayCutout()) | 28 | How far the camera notch or hole reaches into the window, on its own. |
-| `displayCutoutRects` | [`DisplayCutout.getBoundingRects()`](https://developer.android.com/reference/android/view/DisplayCutout#getBoundingRects()) | 28 | The exact cutout areas, so content can sit beside a camera hole instead of below a whole strip. |
-| `captionBarRects` | [`WindowInsets.getBoundingRects()`](https://developer.android.com/reference/android/view/WindowInsets#getBoundingRects(int)) | 35 | The areas the system caption buttons occupy in a desktop window. Everything else in the header is free for your UI. |
-| `visible` | [`WindowInsetsCompat.isVisible()`](https://developer.android.com/reference/androidx/core/view/WindowInsetsCompat#isVisible(int)) | 24 (approximate below 30; `captionBar` 30) | Whether the status bars, navigation bars and caption bar are currently shown — for example after `hide()` or `setImmersive()`. |
+| `statusBars` | [`statusBars()`](https://developer.android.com/reference/android/view/WindowInsets.Type#statusBars()) | 24 | Top padding for a custom header behind the status bar. |
+| `navigationBars` | [`navigationBars()`](https://developer.android.com/reference/android/view/WindowInsets.Type#navigationBars()) | 24 | How far the navigation bar, gesture handle or taskbar reaches in. Keep content clear of it. |
+| `captionBar` | [`captionBar()`](https://developer.android.com/reference/android/view/WindowInsets.Type#captionBar()) | 30 | Desktop window header height. Non-zero only in a desktop or freeform window (in practice, Android 15+ desktop windowing). |
+| `tappableElement` | [`tappableElement()`](https://developer.android.com/reference/android/view/WindowInsets.Type#tappableElement()) | 29 (approximate below) | How far tap targets must stay from the edges; smaller than `navigationBars` when taps reach your app (gesture navigation). |
+| `systemGestures` | [`systemGestures()`](https://developer.android.com/reference/android/view/WindowInsets.Type#systemGestures()) | 29 (approximate below) | Edges where back and home gestures beat your swipes. Keep drawers, sliders and carousels clear. |
+| `mandatorySystemGestures` | [`mandatorySystemGestures()`](https://developer.android.com/reference/android/view/WindowInsets.Type#mandatorySystemGestures()) | 29 (approximate below) | The part of `systemGestures` apps cannot opt out of (typically the bottom home gesture). |
+| `displayCutout` | [`displayCutout()`](https://developer.android.com/reference/android/view/WindowInsets.Type#displayCutout()) | 28 | How far the camera notch or hole reaches in, on its own. |
+| `displayCutoutRects` | [`DisplayCutout.getBoundingRects()`](https://developer.android.com/reference/android/view/DisplayCutout#getBoundingRects()) | 28 | Exact cutout areas, so content can sit beside a camera hole. |
+| `captionBarRects` | [`WindowInsets.getBoundingRects()`](https://developer.android.com/reference/android/view/WindowInsets#getBoundingRects(int)) | 35 | Areas of the system caption buttons; the rest of the header is free for your UI. |
+| `visible` | [`WindowInsetsCompat.isVisible()`](https://developer.android.com/reference/androidx/core/view/WindowInsetsCompat#isVisible(int)) | 24 (approximate below 30; `captionBar` 30) | Whether each bar is currently shown, e.g. after `hide()` or `setImmersive()`. |
 
-Values are in dp, unrounded, and relative to the **app window**, not the screen: in split screen or a desktop window they describe that window, and `captionBarRects` keeps the same coordinates when the user moves the window around.
+Values are unrounded dp relative to the **app window**, not the screen (split screen and desktop windows included); `captionBarRects` don't change when the window moves.
 
-**Older API levels.** On Android 10 (API 29) and older, the bar and gesture values are approximations that AndroidX derives from the legacy system window insets, and `visible` is approximate as well. Below API 29, `tappableElement` and both gesture types are not zero: AndroidX fills them from the status and navigation bar values, and on API 28 in landscape a cutout edge can be counted into `navigationBars` and these types as well. `captionBar` reports `0` (and visibility `false`) below API 30; rects newer than the device are empty arrays. Below API 28 both rect arrays are always empty, and `captionBarRects` is empty below API 35. On API 28–34, `displayCutoutRects` can also be empty while `displayCutout` is non-zero, for example in landscape when the window uses the default cutout mode — the inset itself stays correct.
+**Older API levels.** Through API 29, AndroidX approximates bar, gesture and `visible` values from legacy insets. Below API 29, `tappableElement` and both gesture types come from the status and navigation bar values (not `0`); on API 28 landscape a cutout edge can be counted into them and `navigationBars`. `captionBar` is `0` (`visible` `false`) below API 30. Rect arrays are empty below API 28, `captionBarRects` below API 35; on API 28–34 `displayCutoutRects` can be empty while `displayCutout` is non-zero (e.g. landscape with the default cutout mode).
 
 ### Three-button, gesture and taskbar
 
-The same device reports very different numbers depending on how the user navigates. This is the main reason `tappableElement` exists:
+The numbers depend on how the user navigates — the main reason `tappableElement` exists:
 
 | Setup | `navigationBars.bottom` | `tappableElement.bottom` | `systemGestures` |
 | --- | --- | --- | --- |
@@ -390,42 +388,17 @@ The same device reports very different numbers depending on how the user navigat
 | Large screen, three-button navigation with a pinned taskbar | Taskbar height | Taskbar height | Roughly `0` on the left and right |
 | Large screen, gesture navigation with a transient taskbar | Changes as the taskbar shows and stashes | Expected to drop to `0` while the taskbar is stashed | Left, right and bottom edges non-zero |
 
-The transient taskbar row is observed behavior of the launcher rather than a documented platform guarantee, and it can differ between devices and Android versions. Do not hard-code it: subscribe with `addWindowInsetsListener` and lay out from the values you receive. The navigation mode on its own is available from [`getNavigationMode()`](#getnavigationmode).
+The transient taskbar row is observed launcher behavior, not a guarantee: lay out from listener values, don't hard-code it.
 
 ### Desktop windowing header
 
-In [desktop windowing](https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing), every app window has a system header, even in immersive mode. On Android 15+ you can draw your own header in that space, the way Chrome puts its tabs there. Inset and rect values are relative to the app window, so this recipe assumes the app draws edge-to-edge (the default when targeting Android 15+, or after [`setEdgeToEdge(true)`](#setedgetoedgeenabled)); otherwise offset them by your root view's position.
+In [desktop windowing](https://developer.android.com/develop/adaptive-apps/guides/support-desktop-windowing) every window has a system header, even in immersive mode; on Android 15+ you can draw your own there, like Chrome's tabs. Assuming edge-to-edge (default when targeting Android 15+, or [`setEdgeToEdge(true)`](#setedgetoedgeenabled); otherwise offset by your root view's position):
 
-1. Make the header background transparent: `setCaptionBarAppearance({ transparentBackground: true, style: 'dark' })`. Pick the `style` that keeps the system buttons legible on your header color.
-2. Reserve `captionBar.top` at the top of your layout and draw your header background and title in it. Check `visible.captionBar` (or a non-zero `captionBar.top`) so the header disappears when the app leaves desktop windowing.
-3. Keep your own controls out of `captionBarRects` — the system keeps drawing its minimize, maximize and close buttons on top of your content there.
+- Call `setCaptionBarAppearance({ transparentBackground: true, style })` with a `style` that keeps the system buttons legible.
+- Reserve `captionBar.top` for your header, and hide it when `visible.captionBar` is `false`.
+- Keep your controls out of `captionBarRects`, where the system draws its buttons.
 
-```jsx
-function DesktopHeader({ insets }) {
-  if (!insets.visible.captionBar) return null;
-  return (
-    <View style={{ height: insets.captionBar.top, backgroundColor: '#F1F5F9' }}>
-      <Text style={{ marginLeft: 12, lineHeight: insets.captionBar.top }}>My app</Text>
-      {insets.captionBarRects.map((rect, index) => (
-        // Debug overlay: where the system caption buttons sit
-        <View
-          key={index}
-          style={{
-            position: 'absolute',
-            left: rect.x,
-            top: rect.y,
-            width: rect.width,
-            height: rect.height,
-            backgroundColor: 'rgba(239, 68, 68, 0.3)',
-          }}
-        />
-      ))}
-    </View>
-  );
-}
-```
-
-By default the system handles touches in the caption area so the user can drag the window. Plain content such as a title works as is, but interactive views there (tabs, a search field) only receive input after requesting priority with [`View.setSystemGestureExclusionRects()`](https://developer.android.com/reference/android/view/View#setSystemGestureExclusionRects(java.util.List%3Candroid.graphics.Rect%3E)) from native code; this library does not wrap that call.
+The system uses caption-area touches to drag the window; interactive views there (tabs, a search field) receive input only after native code calls [`View.setSystemGestureExclusionRects()`](https://developer.android.com/reference/android/view/View#setSystemGestureExclusionRects(java.util.List%3Candroid.graphics.Rect%3E)), which this library does not wrap.
 
 ## Android 15+ and edge-to-edge
 
@@ -452,7 +425,7 @@ iOS has no system navigation bar; what this library controls there is the **home
 - **Test on a physical device.** The iOS Simulator does not reproduce these reliably: mouse swipes often bypass gesture deferral, and the indicator's fade behavior differs from hardware.
 - **The preference is applied to the view controllers on screen when you call it** — the window's root and anything presented above it, such as a React Native `Modal`. Present a modal *after* the call and it starts with the system default; call the method again once it is on screen.
 - Everything else — bar visibility, immersive modes, colors, styles, divider, edge-to-edge — is a silent no-op on iOS; the status bar belongs to React Native's own [StatusBar](https://reactnative.dev/docs/statusbar) API. The two queries still answer platform truths rather than no-oping: `isEdgeToEdgeEnabled()` resolves `true` because iOS always lays content out under the system UI, and `getBarColor()` resolves `#00000000` for both bars since iOS has no colored system bars.
-- The window insets APIs have no iOS counterpart to report: `getWindowInsets()` resolves an all-zero snapshot, listeners added with `addWindowInsetsListener` are never called, and `setCaptionBarAppearance` resolves without doing anything. For iOS safe areas, use [react-native-safe-area-context](https://github.com/AppAndFlow/react-native-safe-area-context).
+- The window insets APIs are inert on iOS (`getWindowInsets()` resolves zeros, insets listeners are never called, `setCaptionBarAppearance` does nothing) — use [react-native-safe-area-context](https://github.com/AppAndFlow/react-native-safe-area-context) for safe areas.
 
 ## Migrating from v2
 
@@ -493,9 +466,6 @@ You are in `'lean-back'` mode, where any tap restores the bars by design. Both `
 
 **Why do the system bars reappear when I open a React Native `Modal`?**
 `Modal` opens its own native window on Android, and this library configures the window of your main activity — the modal's window is untouched. Use the `statusBarTranslucent` and `navigationBarTranslucent` props of `Modal` itself, or avoid the native modal in full-screen flows.
-
-**Why is `tappableElement.bottom` 0 while `navigationBars.bottom` isn't?**
-That is the expected result in gesture navigation. The gesture handle still covers the bottom of the window, so `navigationBars.bottom` stays non-zero and content should keep clear of it to stay visible. But taps there reach your app — only swipes go to the system — so `tappableElement.bottom` is `0` and a button may sit right above the screen edge. With three-button navigation both values match, because the buttons take every tap in the bar. Lay out tap targets with `tappableElement`, visible content with `navigationBars`, and swipeable content with `systemGestures`. See [Three-button, gesture and taskbar](#three-button-gesture-and-taskbar).
 
 ## License
 

@@ -17,13 +17,15 @@ class SystemNavigationBarPackage : BaseReactPackage() {
 
   override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
     mapOf(
+      // Positional on purpose: RN 0.76 names these parameters `_name`, `_className`, …,
+      // so named arguments only compile on newer React Native versions.
       SystemNavigationBarModule.NAME to ReactModuleInfo(
-        name = SystemNavigationBarModule.NAME,
-        className = SystemNavigationBarModule.NAME,
-        canOverrideExistingModule = false,
-        needsEagerInit = false,
-        isCxxModule = false,
-        isTurboModule = true
+        SystemNavigationBarModule.NAME, // name
+        SystemNavigationBarModule.NAME, // className
+        false, // canOverrideExistingModule
+        false, // needsEagerInit
+        false, // isCxxModule
+        true, // isTurboModule
       )
     )
   }

@@ -28,6 +28,8 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
    */
   private var edgeToEdgeWindow: Int? = null
 
+  private val insetsObserver = WindowInsetsObserver(reactContext)
+
   // hide() and show() own the window-wide bars behavior: they reset it to the
   // platform default, under which a hidden bar returns on an edge swipe and
   // stays put. An immersive mode is a separate, explicitly entered state; these
@@ -137,6 +139,7 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
   override fun setEdgeToEdge(enabled: Boolean, promise: Promise) = withWindow(promise) { window ->
     WindowCompat.setDecorFitsSystemWindows(window, !enabled)
     edgeToEdgeWindow = if (enabled) System.identityHashCode(window) else null
+    Unit // an assignment is not an expression for Kotlin 1.9 (RN 0.76 apps)
   }
 
   override fun isEdgeToEdgeEnabled(promise: Promise) {
@@ -169,15 +172,36 @@ class SystemNavigationBarModule(reactContext: ReactApplicationContext) :
     )
   }
 
+  override fun getWindowInsets(promise: Promise) =
+    withWindow(promise, "Cannot read window insets: no current Activity.") { window ->
+      WindowInsetsReader.read(window)
+    }
+
+  override fun startWindowInsetsUpdates() = insetsObserver.start()
+
+  override fun stopWindowInsetsUpdates() = insetsObserver.stop()
+
+  override fun setCaptionBarAppearance(style: String, background: String, promise: Promise) =
+    withWindow(promise) { window -> CaptionBarAppearance.apply(window, style, background) }
+
+  override fun invalidate() {
+    insetsObserver.dispose()
+    super.invalidate()
+  }
+
   /**
    * Runs [block] on the UI thread against the current activity's window and
    * settles [promise] exactly once: with the block's value (Unit maps to null)
    * or with the thrown exception.
    */
-  private fun withWindow(promise: Promise, block: (Window) -> Any?) {
+  private fun withWindow(
+    promise: Promise,
+    noActivityMessage: String = "Cannot change system bars: no current Activity.",
+    block: (Window) -> Any?,
+  ) {
     val activity = reactApplicationContext.currentActivity
     if (activity == null) {
-      promise.reject("E_NO_ACTIVITY", "Cannot change system bars: no current Activity.")
+      promise.reject("E_NO_ACTIVITY", noActivityMessage)
       return
     }
     UiThreadUtil.runOnUiThread {

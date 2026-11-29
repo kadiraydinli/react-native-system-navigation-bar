@@ -2,6 +2,11 @@ import { processColor, type ColorValue } from 'react-native';
 import NativeSystemNavigationBar, {
   type BarColors,
 } from './NativeSystemNavigationBar';
+import {
+  addWindowInsetsListener,
+  getWindowInsets,
+  setCaptionBarAppearance,
+} from './windowInsets';
 
 export type SystemBar = 'navigation' | 'status' | 'both';
 export type BarStyle = 'light' | 'dark';
@@ -21,6 +26,14 @@ export type SetBarColorOptions = {
 };
 
 export type { BarColors };
+export type {
+  Insets,
+  InsetsRect,
+  WindowInsetsInfo,
+  WindowInsetsListener,
+  WindowInsetsSubscription,
+  CaptionBarAppearanceOptions,
+} from './windowInsets';
 
 // Reported when no native module is available: the bars have no color to
 // read, and the value still round-trips through setBarColor.
@@ -230,6 +243,7 @@ const SystemNavigationBar = {
   show,
   setImmersive,
   setBarStyle,
+  setCaptionBarAppearance,
   setBarColor,
   getBarColor,
   setDividerColor,
@@ -237,6 +251,8 @@ const SystemNavigationBar = {
   setEdgeToEdge,
   isEdgeToEdgeEnabled,
   getNavigationMode,
+  getWindowInsets,
+  addWindowInsetsListener,
   // iOS-only.
   setHomeIndicatorAutoHidden,
   setSystemGesturesDeferred,

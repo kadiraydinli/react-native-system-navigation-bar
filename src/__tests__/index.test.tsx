@@ -21,6 +21,10 @@ jest.mock('../NativeSystemNavigationBar', () => ({
     getNavigationMode: jest.fn(() => Promise.resolve('three-button')),
     setHomeIndicatorAutoHidden: jest.fn(() => Promise.resolve()),
     setSystemGesturesDeferred: jest.fn(() => Promise.resolve()),
+    getWindowInsets: jest.fn(() => Promise.resolve(null)),
+    startWindowInsetsUpdates: jest.fn(),
+    stopWindowInsetsUpdates: jest.fn(),
+    setCaptionBarAppearance: jest.fn(() => Promise.resolve()),
   },
 }));
 
@@ -357,6 +361,9 @@ describe('deprecation warnings', () => {
     await fresh!.hide();
     await fresh!.setBarColor('red');
     await fresh!.setEdgeToEdge();
+    await fresh!.getWindowInsets();
+    fresh!.addWindowInsetsListener(() => {}).remove();
+    await fresh!.setCaptionBarAppearance({ transparentBackground: true });
 
     expect(console.warn).not.toHaveBeenCalled();
   });

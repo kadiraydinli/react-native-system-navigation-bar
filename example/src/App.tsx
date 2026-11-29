@@ -1,15 +1,16 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Switch,
   Text,
   useColorScheme,
   View,
 } from 'react-native';
-import SystemNavigationBar from 'react-native-system-navigation-bar';
+import SystemNavigationBar, {
+  type WindowInsetsInfo,
+} from 'react-native-system-navigation-bar';
 
 type BarTarget = 'navigation' | 'status' | 'both';
 type ImmersiveMode = 'lean-back' | 'immersive' | 'sticky';
@@ -32,6 +33,42 @@ const DIVIDER_PRESETS = [
   { label: 'Red', value: '#EF4444' },
   { label: 'Blue', value: '#3B82F6' },
 ];
+
+type InsetsKey =
+  | 'statusBars'
+  | 'navigationBars'
+  | 'captionBar'
+  | 'tappableElement'
+  | 'systemGestures'
+  | 'mandatorySystemGestures'
+  | 'displayCutout';
+
+const INSET_KEYS: InsetsKey[] = [
+  'statusBars',
+  'navigationBars',
+  'captionBar',
+  'tappableElement',
+  'systemGestures',
+  'mandatorySystemGestures',
+  'displayCutout',
+];
+
+type Rect = WindowInsetsInfo['captionBarRects'][number];
+
+const formatInsets = (insets: WindowInsetsInfo[InsetsKey]) =>
+  [insets.top, insets.right, insets.bottom, insets.left]
+    .map((value) => value.toFixed(1))
+    .join(' / ');
+
+const formatRects = (rects: Rect[]) => {
+  const first = rects[0];
+  if (!first) {
+    return '0';
+  }
+  return `${rects.length} (first: ${first.x.toFixed(1)}, ${first.y.toFixed(
+    1
+  )}, ${first.width.toFixed(1)} x ${first.height.toFixed(1)})`;
+};
 
 type Status = {
   statusColor: string;
@@ -56,6 +93,12 @@ export default function App() {
   const [gesturesDeferred, setGesturesDeferred] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [insets, setInsets] = useState<WindowInsetsInfo | null>(null);
+  const [liveInsets, setLiveInsets] = useState(false);
+  const [insetsUpdates, setInsetsUpdates] = useState(0);
+  const [lastInsetsUpdate, setLastInsetsUpdate] = useState<Date | null>(null);
+  const [captionTransparent, setCaptionTransparent] = useState(false);
+  const [captionStyle, setCaptionStyle] = useState<BarStyle | null>(null);
 
   const run = useCallback(async (action: () => Promise<unknown>) => {
     try {
@@ -65,6 +108,58 @@ export default function App() {
       setLastError(error instanceof Error ? error.message : String(error));
     }
   }, []);
+
+  const refreshInsets = useCallback(
+    () =>
+      run(async () => {
+        setInsets(await SystemNavigationBar.getWindowInsets());
+      }),
+    [run]
+  );
+
+  useEffect(() => {
+    refreshInsets();
+  }, [refreshInsets]);
+
+  // The effect cleanup removes the subscription when Live updates is turned
+  // off and when the app unmounts.
+  useEffect(() => {
+    if (!liveInsets) {
+      return undefined;
+    }
+    // A refresh that resolves after a listener event must not overwrite it.
+    let received = false;
+    const subscription = SystemNavigationBar.addWindowInsetsListener((next) => {
+      received = true;
+      setInsets(next);
+      setInsetsUpdates((count) => count + 1);
+      setLastInsetsUpdate(new Date());
+    });
+    // Changes made while Live updates was off are only reported on the next change.
+    run(async () => {
+      const current = await SystemNavigationBar.getWindowInsets();
+      if (!received) {
+        setInsets(current);
+      }
+    });
+    return () => subscription.remove();
+  }, [liveInsets, run]);
+
+  const onToggleCaptionTransparent = (value: boolean) => {
+    setCaptionTransparent(value);
+    run(async () => {
+      await SystemNavigationBar.setCaptionBarAppearance({
+        transparentBackground: value,
+      });
+      // The overlay is drawn from these values, so make sure they are current.
+      setInsets(await SystemNavigationBar.getWindowInsets());
+    });
+  };
+
+  const onSetCaptionStyle = (style: BarStyle) => {
+    setCaptionStyle(style);
+    run(() => SystemNavigationBar.setCaptionBarAppearance({ style }));
+  };
 
   const onToggleImmersive = (mode: ImmersiveMode) => {
     const enabling = immersiveMode !== mode;
@@ -122,9 +217,16 @@ export default function App() {
       });
     });
 
+  // Owned by this library rather than RN's <StatusBar>, which re-applies its own
+  // style on every re-render and would undo setBarStyle calls made from the cards.
+  useEffect(() => {
+    SystemNavigationBar.setBarStyle(isDark ? 'light' : 'dark', 'status').catch(
+      () => {}
+    );
+  }, [isDark]);
+
   return (
     <View style={[styles.root, { backgroundColor: theme.background }]}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -313,10 +415,132 @@ export default function App() {
           )}
         </Section>
 
+        <Section title="Window insets" theme={theme}>
+          <Text style={[styles.hint, { color: theme.textMuted }]}>
+            Rotate, fold, toggle the taskbar or enter desktop windowing; values
+            update when Live updates is on.
+          </Text>
+          <Row>
+            <Button label="Refresh" theme={theme} onPress={refreshInsets} />
+          </Row>
+          <ToggleRow
+            label="Live updates"
+            value={liveInsets}
+            onValueChange={setLiveInsets}
+            theme={theme}
+          />
+          {insets ? (
+            <View style={styles.statusBlock}>
+              <Text style={[styles.hint, { color: theme.textMuted }]}>
+                T / R / B / L in dp
+              </Text>
+              {INSET_KEYS.map((key) => (
+                <StatusLine
+                  key={key}
+                  label={key}
+                  value={formatInsets(insets[key])}
+                  theme={theme}
+                />
+              ))}
+              <StatusLine
+                label="Cutout rects"
+                value={formatRects(insets.displayCutoutRects)}
+                theme={theme}
+              />
+              <StatusLine
+                label="Caption rects"
+                value={formatRects(insets.captionBarRects)}
+                theme={theme}
+              />
+              <StatusLine
+                label="Status bars visible"
+                value={String(insets.visible.statusBars)}
+                theme={theme}
+              />
+              <StatusLine
+                label="Navigation bars visible"
+                value={String(insets.visible.navigationBars)}
+                theme={theme}
+              />
+              <StatusLine
+                label="Caption bar visible"
+                value={String(insets.visible.captionBar)}
+                theme={theme}
+              />
+            </View>
+          ) : null}
+          <StatusLine
+            label="Updates received"
+            value={String(insetsUpdates)}
+            theme={theme}
+          />
+          <StatusLine
+            label="Last update"
+            value={
+              lastInsetsUpdate ? lastInsetsUpdate.toLocaleTimeString() : '-'
+            }
+            theme={theme}
+          />
+        </Section>
+
+        <Section
+          title="Caption bar (desktop windowing, Android 15+)"
+          theme={theme}
+        >
+          <Text style={[styles.hint, { color: theme.textMuted }]}>
+            Only visible in a desktop window; icon style needs a transparent
+            background.
+          </Text>
+          <ToggleRow
+            label="Transparent background"
+            value={captionTransparent}
+            onValueChange={onToggleCaptionTransparent}
+            theme={theme}
+          />
+          <Row>
+            <Chip
+              label="light icons"
+              active={captionStyle === 'light'}
+              theme={theme}
+              onPress={() => onSetCaptionStyle('light')}
+            />
+            <Chip
+              label="dark icons"
+              active={captionStyle === 'dark'}
+              theme={theme}
+              onPress={() => onSetCaptionStyle('dark')}
+            />
+          </Row>
+        </Section>
+
         {lastError ? (
           <Text style={styles.error}>Error: {lastError}</Text>
         ) : null}
       </ScrollView>
+      {captionTransparent && insets ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View
+            style={[
+              styles.captionStrip,
+              { height: insets.captionBar.top, backgroundColor: theme.accent },
+            ]}
+          />
+          {insets.captionBarRects.map((rect, index) => (
+            <View
+              key={index}
+              style={[
+                styles.captionRect,
+                {
+                  left: rect.x,
+                  top: rect.y,
+                  width: rect.width,
+                  height: rect.height,
+                },
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -570,11 +794,26 @@ const styles = StyleSheet.create({
   },
   statusLabel: {
     fontSize: 13,
+    flexShrink: 1,
   },
   statusValue: {
     fontSize: 13,
+    flexShrink: 0,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
+  },
+  captionStrip: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    opacity: 0.5,
+  },
+  captionRect: {
+    position: 'absolute',
+    backgroundColor: 'rgba(239, 68, 68, 0.45)',
+    borderColor: '#EF4444',
+    borderWidth: 1,
   },
   error: {
     color: '#EF4444',

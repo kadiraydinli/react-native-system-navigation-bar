@@ -1,5 +1,15 @@
 # Changelog
 
+# [3.1.0](https://github.com/kadiraydinli/react-native-system-navigation-bar/compare/v3.0.2...v3.1.0) (2026-11-29)
+
+### Bug Fixes
+
+* **android:** compile with React Native 0.76 and Kotlin 1.9 ([#86](https://github.com/kadiraydinli/react-native-system-navigation-bar/issues/86))
+
+### Features
+
+* window insets info and caption bar appearance ([#86](https://github.com/kadiraydinli/react-native-system-navigation-bar/issues/86)) ([02ee043](https://github.com/kadiraydinli/react-native-system-navigation-bar/commit/02ee043f1e4b7794d3911ff9df1112c553347184))
+
 ## [3.0.2](https://github.com/kadiraydinli/react-native-system-navigation-bar/compare/v3.0.1...v3.0.2) (2026-11-28)
 
 
